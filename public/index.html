@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Some X — 마음의 카드</title>
+<style>
+  :root {
+    --bg: #FAF6F0;
+    --ink: #2B2622;
+    --ink-soft: #6B6258;
+    --paper: #FFFFFF;
+    --line: #E8E0D5;
+    --accent: #C45A3B;
+    --accent-soft: #E8C4B0;
+
+    --c-gratitude: #D4A24C;
+    --c-love: #C45A6B;
+    --c-sorrow: #6B8CAE;
+    --c-sorry: #8B7355;
+    --c-hope: #5B9279;
+
+    --font-display: 'Noto Serif KR', Georgia, serif;
+    --font-body: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  .wrap {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+
+  /* ── 헤더 ── */
+  header {
+    padding: 48px 0 32px;
+    text-align: center;
+  }
+  header .eyebrow {
+    font-size: 13px;
+    color: var(--ink-soft);
+    letter-spacing: 0.08em;
+    margin-bottom: 12px;
+  }
+  header h1 {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  header p {
+    margin-top: 10px;
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+
+  /* ── 단계 진행 표시 ── */
+  .steps {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 36px;
+  }
+  .step-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--line);
+    transition: all 0.3s ease;
+  }
+  .step-dot.active {
+    background: var(--accent);
+    width: 18px;
+    border-radius: 3px;
+  }
+  .step-dot.done {
+    background: var(--accent-soft);
+  }
+
+  /* ── 패널 공통 ── */
+  .panel {
+    display: none;
+  }
+  .panel.active {
+    display: block;
+    animation: fadeUp 0.4s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .panel-title {
+    font-family: var(--font-display);
+    font-size: 21px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .panel-desc {
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-bottom: 28px;
+  }
+
+  /* ── 업로드 ── */
+  .upload-zone {
+    border: 1.5px dashed var(--line);
+    border-radius: 16px;
+    padding: 48px 20px;
+    text-align: center;
+    cursor: pointer;
+    background: var(--paper);
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: #FFF8F4;
+  }
+  .upload-zone svg { margin-bottom: 12px; opacity: 0.5; }
+  .upload-zone .main-text { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+  .upload-zone .sub-text { font-size: 13px; color: var(--ink-soft); }
+  #fileInput { display: none; }
+
+  .preview-wrap {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    aspect-ratio: 1;
+    background: var(--paper);
+  }
+  .preview-wrap img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .preview-wrap .retake {
+    position: absolute;
+    bottom: 12px; right: 12px;
+    background: rgba(43,38,34,0.7);
+    color: white;
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 20px;
+    border: none;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+  }
+
+  /* ── 감정 입력 ── */
+  .emotion-input {
+    width: 100%;
+    min-height: 110px;
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    font-size: 15px;
+    font-family: var(--font-body);
+    color: var(--ink);
+    background: var(--paper);
+    resize: none;
+    line-height: 1.7;
+  }
+  .emotion-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .emotion-input::placeholder { color: #B5ACA0; }
+
+  .emotion-hint {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+
+  /* ── 감정 해석 결과 ── */
+  .interpret-box {
+    margin-top: 24px;
+    padding: 20px;
+    background: var(--paper);
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    display: none;
+  }
+  .interpret-box.show { display: block; animation: fadeUp 0.4s ease; }
+  .interpret-line {
+    font-family: var(--font-display);
+    font-size: 15px;
+    margin-bottom: 16px;
+    color: var(--ink);
+  }
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 9px;
+    font-size: 13px;
+  }
+  .bar-label {
+    width: 44px;
+    flex-shrink: 0;
+    color: var(--ink-soft);
+  }
+  .bar-track {
+    flex: 1;
+    height: 8px;
+    background: var(--bg);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    width: 0%;
+    transition: width 0.6s ease;
+  }
+  .bar-pct {
+    width: 32px;
+    text-align: right;
+    color: var(--ink-soft);
+    flex-shrink: 0;
+  }
+
+  /* ── 화풍 선택 ── */
+  .style-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .style-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    background: var(--paper);
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .style-card:hover { border-color: var(--accent-soft); }
+  .style-card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(196,90,59,0.08);
+  }
+  .style-card img {
+    width: 64px; height: 64px;
+    border-radius: 10px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+  .style-card .style-name {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .style-card .style-sub {
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    margin-top: 2px;
+  }
+
+  /* ── 화가 선택 (큰 카드, 세로 배치) ── */
+  .artist-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .artist-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    background: var(--paper);
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .artist-card:hover { border-color: var(--accent-soft); }
+  .artist-card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(196,90,59,0.08);
+  }
+  .artist-card img {
+    width: 64px; height: 64px;
+    border-radius: 10px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+  .artist-card .artist-name {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .artist-card .artist-sub {
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    margin-top: 2px;
+  }
+
+  /* ── 기법 선택 (2열 그리드) ── */
+  .technique-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .technique-card {
+    position: relative;
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--paper);
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .technique-card:hover { border-color: var(--accent-soft); }
+  .technique-card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(196,90,59,0.08);
+  }
+  .technique-card img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    display: block;
+  }
+  .technique-card .technique-label {
+    padding: 8px 10px;
+  }
+  .technique-card .technique-name {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .technique-card .technique-sub {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin-top: 1px;
+  }
+  .technique-card .recommend-badge {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: var(--accent);
+    color: white;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 20px;
+  }
+
+  /* ── 버튼 ── */
+  .btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: 14px;
+    border: none;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 28px;
+    transition: opacity 0.2s ease, transform 0.1s ease;
+  }
+  .btn:active { transform: scale(0.99); }
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-primary:disabled {
+    background: var(--line);
+    color: var(--ink-soft);
+    cursor: not-allowed;
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-soft);
+    border: 1.5px solid var(--line);
+    margin-top: 10px;
+  }
+
+  .btn-row { display: flex; gap: 10px; margin-top: 28px; }
+  .btn-row .btn { margin-top: 0; }
+
+  /* ── 결과 카드 ── */
+  .result-card {
+    background: var(--paper);
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+  }
+  .result-card img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    display: block;
+  }
+  .result-meta {
+    padding: 18px 20px;
+  }
+  .result-meta .line {
+    font-family: var(--font-display);
+    font-size: 16px;
+    margin-bottom: 10px;
+  }
+  .result-meta .mix {
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+
+  /* ── 로딩 ── */
+  .loading-wrap {
+    text-align: center;
+    padding: 60px 20px;
+  }
+  .loading-spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text {
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+
+  /* ── 설문 ── */
+  .survey-q {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 12px;
+  }
+  .survey-q p {
+    font-size: 14.5px;
+    margin-bottom: 12px;
+  }
+  .survey-choices {
+    display: flex;
+    gap: 8px;
+  }
+  .survey-choices button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1.5px solid var(--line);
+    background: var(--bg);
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .survey-choices button.picked {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: white;
+  }
+
+  .error-msg {
+    color: var(--accent);
+    font-size: 13.5px;
+    margin-top: 10px;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  .remaining-hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 14px;
+  }
+
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 60px;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">SOME X</div>
+    <h1>사람의 마음은<br>하나의 감정이 아닙니다</h1>
+    <p>사진 한 장에, 지금 떠오르는 마음을 담아보세요</p>
+  </header>
+
+  <div class="steps">
+    <div class="step-dot active" data-step="0"></div>
+    <div class="step-dot" data-step="1"></div>
+    <div class="step-dot" data-step="2"></div>
+    <div class="step-dot" data-step="3"></div>
+    <div class="step-dot" data-step="4"></div>
+  </div>
+
+  <!-- STEP 0: 사진 업로드 -->
+  <section class="panel active" id="panel-0">
+    <div class="panel-title">사진을 올려주세요</div>
+    <div class="panel-desc">누군가에게, 또는 스스로에게 전하고 싶은 순간의 사진이면 좋아요.</div>
+
+    <div class="upload-zone" id="uploadZone">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#6B6258" stroke-width="1.5">
+        <path d="M12 16V4M12 4L7 9M12 4L17 9" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M4 16V18C4 19.1046 4.89543 20 6 20H18C19.1046 20 20 19.1046 20 18V16" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="main-text">탭하거나 사진을 끌어다 놓으세요</div>
+      <div class="sub-text">JPG, PNG · 최대 10MB</div>
+      <input type="file" id="fileInput" accept="image/*">
+    </div>
+
+    <div id="previewArea" style="display:none;">
+      <div class="preview-wrap">
+        <img id="previewImg" src="" alt="업로드한 사진">
+        <button class="retake" id="retakeBtn">다시 선택</button>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="toStep1" disabled>다음</button>
+  </section>
+
+  <!-- STEP 1: 감정 입력 -->
+  <section class="panel" id="panel-1">
+    <div class="panel-title">지금 떠오르는 마음을, 적어보세요</div>
+    <div class="panel-desc">정리하지 않아도 괜찮아요. 떠오르는 그대로 적어주세요.</div>
+
+    <textarea class="emotion-input" id="emotionText" placeholder="예: 고맙기도 하고, 미안하기도 하고… 그날 일이 자꾸 생각나"></textarea>
+    <div class="emotion-hint">한 단어여도, 여러 문장이어도 괜찮아요.</div>
+
+    <div class="interpret-box" id="interpretBox">
+      <div class="interpret-line" id="interpretLine"></div>
+      <div id="barRows"></div>
+    </div>
+
+    <div class="error-msg" id="analyzeError"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="backTo0" style="margin-top:0;">이전</button>
+      <button class="btn btn-primary" id="analyzeBtn">마음 읽어보기</button>
+    </div>
+    <button class="btn btn-primary" id="toStep2" style="display:none;">다음</button>
+  </section>
+
+  <!-- STEP 2: 화가 선택 -->
+  <section class="panel" id="panel-2">
+    <div class="panel-title">어떤 화가의 느낌으로 담아볼까요</div>
+    <div class="panel-desc">같은 사진도, 화가의 시선에 따라 분위기가 달라져요.</div>
+
+    <div class="artist-grid" id="artistGrid">
+      <div class="artist-card" data-artist="gimwhanki">
+        <img src="/samples/gimwhanki_pointillism.jpg" alt="김환기 화풍 샘플">
+        <div>
+          <div class="artist-name">김환기</div>
+          <div class="artist-sub">감성적 추상 · 푸른 기운 · 고요한 내면성</div>
+        </div>
+      </div>
+      <div class="artist-card" data-artist="leejs">
+        <img src="/samples/leejs_pointillism.jpg" alt="이중섭 화풍 샘플">
+        <div>
+          <div class="artist-name">이중섭</div>
+          <div class="artist-sub">거친 선과 강한 에너지 · 흙빛의 생명력</div>
+        </div>
+      </div>
+      <div class="artist-card" data-artist="parksg">
+        <img src="/samples/parksg_pointillism.jpg" alt="박수근 화풍 샘플">
+        <div>
+          <div class="artist-name">박수근</div>
+          <div class="artist-sub">소박한 일상 · 따뜻한 서정 · 평온함</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="backTo1" style="margin-top:0;">이전</button>
+      <button class="btn btn-primary" id="toStep3" disabled>다음</button>
+    </div>
+  </section>
+
+  <!-- STEP 3: 기법 선택 -->
+  <section class="panel" id="panel-3">
+    <div class="panel-title">어떤 느낌으로 그려볼까요</div>
+    <div class="panel-desc">점묘화는 또렷함과 아련함의 균형이 좋아 많이 선택돼요.</div>
+
+    <div class="technique-grid" id="techniqueGrid">
+      <div class="technique-card" data-technique="pointillism">
+        <span class="recommend-badge">추천</span>
+        <img class="tech-img" data-base="pointillism" src="" alt="점묘화 샘플">
+        <div class="technique-label">
+          <div class="technique-name">점묘화</div>
+          <div class="technique-sub">또렷하지만 아련함</div>
+        </div>
+      </div>
+      <div class="technique-card" data-technique="watercolor">
+        <img class="tech-img" data-base="watercolor" src="" alt="수채화 샘플">
+        <div class="technique-label">
+          <div class="technique-name">수채화</div>
+          <div class="technique-sub">부드럽고 사진에 가까움</div>
+        </div>
+      </div>
+      <div class="technique-card" data-technique="pastel">
+        <img class="tech-img" data-base="pastel" src="" alt="파스텔화 샘플">
+        <div class="technique-label">
+          <div class="technique-name">파스텔화</div>
+          <div class="technique-sub">몽환적이고 포근함</div>
+        </div>
+      </div>
+      <div class="technique-card" data-technique="oil">
+        <img class="tech-img" data-base="oil" src="" alt="유화 샘플">
+        <div class="technique-label">
+          <div class="technique-name">유화</div>
+          <div class="technique-sub">감정과 색이 두드러짐</div>
+        </div>
+      </div>
+      <div class="technique-card" data-technique="pen">
+        <img class="tech-img" data-base="pen" src="" alt="펜화 샘플">
+        <div class="technique-label">
+          <div class="technique-name">펜화/잉크</div>
+          <div class="technique-sub">또렷하고 차가움</div>
+        </div>
+      </div>
+      <div class="technique-card" data-technique="inkwash">
+        <img class="tech-img" data-base="inkwash" src="" alt="수묵 담채 샘플">
+        <div class="technique-label">
+          <div class="technique-name">잉크 워시</div>
+          <div class="technique-sub">한국적 정서, 여백</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="backTo2" style="margin-top:0;">이전</button>
+      <button class="btn btn-primary" id="toGenerate" disabled>카드 만들기</button>
+    </div>
+    <div class="remaining-hint" id="remainingHint"></div>
+  </section>
+
+  <!-- STEP 4: 결과 -->
+  <section class="panel" id="panel-4">
+    <div id="loadingArea" class="loading-wrap" style="display:none;">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">마음을 그림에 담는 중이에요…</div>
+    </div>
+
+    <div id="resultArea" style="display:none;">
+      <div class="panel-title">완성됐어요</div>
+      <div class="panel-desc">이 카드를 저장하거나, 누군가에게 보내보세요.</div>
+
+      <div class="result-card">
+        <img id="resultImg" src="" alt="완성된 감정 카드">
+        <div class="result-meta">
+          <div class="line" id="resultLine"></div>
+          <div class="mix" id="resultMix"></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="saveBtn" style="margin-top:0;">사진으로 저장</button>
+        <button class="btn btn-primary" id="shareBtn">공유하기</button>
+      </div>
+
+      <!-- 짧은 설문 (카드 생성 직후) -->
+      <div style="margin-top:36px;">
+        <div class="panel-title" style="font-size:17px;">잠깐, 하나만 여쭤봐도 될까요</div>
+        <div class="survey-q">
+          <p>카드를 만들면서, 원래 생각하지 못했던 감정을 발견했나요?</p>
+          <div class="survey-choices" data-q="q1">
+            <button data-v="예">예</button>
+            <button data-v="아니오">아니오</button>
+          </div>
+        </div>
+        <div class="survey-q">
+          <p>이 카드를 만들지 않았다면, 이 감정을 표현했을까요?</p>
+          <div class="survey-choices" data-q="q2">
+            <button data-v="예">예</button>
+            <button data-v="아니오">아니오</button>
+          </div>
+        </div>
+        <div class="survey-q">
+          <p>이 카드를 나중에도 다시 보고 싶나요?</p>
+          <div class="survey-choices" data-q="q3">
+            <button data-v="예">예</button>
+            <button data-v="아니오">아니오</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-ghost" id="restartBtn">새 카드 만들기</button>
+    </div>
+
+    <div id="resultError" class="error-msg" style="text-align:center;"></div>
+  </section>
+
+  <footer>Some X · 감정을 꺼내보는 작은 실험</footer>
+</div>
+
+<script>
+(function() {
+  const state = {
+    imageBase64: null,
+    emotionText: '',
+    emotionSummary: null,
+    artistKey: null,
+    techniqueKey: null,
+    resultImage: null,
+    startTimes: {},
+    surveyAnswers: {},
+  };
+
+  const ARTIST_NAMES = {
+    gimwhanki: '김환기',
+    leejs: '이중섭',
+    parksg: '박수근',
+  };
+
+  const TECHNIQUE_NAMES = {
+    pen: '펜화/잉크',
+    pointillism: '점묘화',
+    watercolor: '수채화',
+    oil: '유화',
+    pastel: '파스텔화',
+    inkwash: '잉크 워시',
+  };
+
+  const EMOTION_COLORS = {
+    '감사': 'var(--c-gratitude)',
+    '사랑': 'var(--c-love)',
+    '서운함': 'var(--c-sorrow)',
+    '미안함': 'var(--c-sorry)',
+    '희망': 'var(--c-hope)',
+  };
+
+  function goToStep(n) {
+    document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+    document.getElementById('panel-' + n).classList.add('active');
+    document.querySelectorAll('.step-dot').forEach((d, i) => {
+      d.classList.remove('active', 'done');
+      if (i < n) d.classList.add('done');
+      if (i === n) d.classList.add('active');
+    });
+    state.startTimes[n] = Date.now();
+  }
+
+  // ── STEP 0: 업로드 ──
+  const uploadZone = document.getElementById('uploadZone');
+  const fileInput = document.getElementById('fileInput');
+  const previewArea = document.getElementById('previewArea');
+  const previewImg = document.getElementById('previewImg');
+  const toStep1 = document.getElementById('toStep1');
+
+  uploadZone.addEventListener('click', () => fileInput.click());
+  uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+  uploadZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+    if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  function handleFile(file) {
+    if (!file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      state.imageBase64 = e.target.result;
+      previewImg.src = e.target.result;
+      uploadZone.style.display = 'none';
+      previewArea.style.display = 'block';
+      toStep1.disabled = false;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  document.getElementById('retakeBtn').addEventListener('click', () => {
+    state.imageBase64 = null;
+    uploadZone.style.display = 'block';
+    previewArea.style.display = 'none';
+    toStep1.disabled = true;
+    fileInput.value = '';
+  });
+
+  toStep1.addEventListener('click', () => goToStep(1));
+
+  // ── STEP 1: 감정 입력 ──
+  document.getElementById('backTo0').addEventListener('click', () => goToStep(0));
+
+  const emotionText = document.getElementById('emotionText');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const toStep2 = document.getElementById('toStep2');
+  const interpretBox = document.getElementById('interpretBox');
+  const analyzeError = document.getElementById('analyzeError');
+
+  analyzeBtn.addEventListener('click', async () => {
+    const text = emotionText.value.trim();
+    if (!text) {
+      analyzeError.textContent = '마음을 한 줄이라도 적어주세요.';
+      analyzeError.classList.add('show');
+      return;
+    }
+    analyzeError.classList.remove('show');
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = '읽어보는 중…';
+
+    try {
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || '해석에 실패했습니다.');
+      }
+
+      state.emotionText = text;
+      state.emotionSummary = data['한줄해석'] || '';
+      renderInterpretation(data);
+
+      analyzeBtn.style.display = 'none';
+      toStep2.style.display = 'block';
+    } catch (err) {
+      analyzeError.textContent = err.message;
+      analyzeError.classList.add('show');
+    } finally {
+      analyzeBtn.disabled = false;
+      analyzeBtn.textContent = '마음 읽어보기';
+    }
+  });
+
+  function renderInterpretation(data) {
+    document.getElementById('interpretLine').textContent = '"' + (data['한줄해석'] || '') + '"';
+    const barRows = document.getElementById('barRows');
+    barRows.innerHTML = '';
+
+    const emotions = ['감사', '사랑', '서운함', '미안함', '희망'];
+    emotions
+      .map((name) => ({ name, value: data[name] || 0 }))
+      .sort((a, b) => b.value - a.value)
+      .forEach(({ name, value }) => {
+        if (value <= 0) return;
+        const row = document.createElement('div');
+        row.className = 'bar-row';
+        row.innerHTML =
+          '<div class="bar-label">' + name + '</div>' +
+          '<div class="bar-track"><div class="bar-fill" style="background:' + EMOTION_COLORS[name] + '"></div></div>' +
+          '<div class="bar-pct">' + value + '%</div>';
+        barRows.appendChild(row);
+        requestAnimationFrame(() => {
+          row.querySelector('.bar-fill').style.width = value + '%';
+        });
+      });
+
+    interpretBox.classList.add('show');
+  }
+
+  toStep2.addEventListener('click', () => goToStep(2));
+
+  // ── STEP 2: 화가 선택 ──
+  document.getElementById('backTo1').addEventListener('click', () => goToStep(1));
+
+  const artistCards = document.querySelectorAll('.artist-card');
+  const toStep3 = document.getElementById('toStep3');
+
+  artistCards.forEach((card) => {
+    card.addEventListener('click', () => {
+      artistCards.forEach((c) => c.classList.remove('selected'));
+      card.classList.add('selected');
+      state.artistKey = card.dataset.artist;
+      toStep3.disabled = false;
+    });
+  });
+
+  toStep3.addEventListener('click', () => {
+    updateTechniqueImages();
+    goToStep(3);
+  });
+
+  // ── STEP 3: 기법 선택 ──
+  document.getElementById('backTo2').addEventListener('click', () => goToStep(2));
+
+  const techniqueCards = document.querySelectorAll('.technique-card');
+  const toGenerate = document.getElementById('toGenerate');
+
+  function updateTechniqueImages() {
+    // 화가가 정해지면, 6개 기법 썸네일을 해당 화가의 샘플로 교체
+    document.querySelectorAll('.tech-img').forEach((img) => {
+      const tech = img.dataset.base;
+      img.src = '/samples/' + state.artistKey + '_' + tech + '.jpg';
+    });
+  }
+
+  techniqueCards.forEach((card) => {
+    card.addEventListener('click', () => {
+      techniqueCards.forEach((c) => c.classList.remove('selected'));
+      card.classList.add('selected');
+      state.techniqueKey = card.dataset.technique;
+      toGenerate.disabled = false;
+    });
+  });
+
+  toGenerate.addEventListener('click', async () => {
+    goToStep(4);
+    document.getElementById('loadingArea').style.display = 'block';
+    document.getElementById('resultArea').style.display = 'none';
+    document.getElementById('resultError').classList.remove('show');
+
+    try {
+      const res = await fetch('/api/convert', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageBase64: state.imageBase64,
+          artistKey: state.artistKey,
+          techniqueKey: state.techniqueKey,
+          emotionSummary: state.emotionSummary,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || '변환에 실패했습니다.');
+      }
+
+      state.resultImage = data.image;
+      showResult(data.remaining);
+    } catch (err) {
+      document.getElementById('loadingArea').style.display = 'none';
+      const errEl = document.getElementById('resultError');
+      errEl.textContent = err.message;
+      errEl.classList.add('show');
+    }
+  });
+
+  function showResult(remaining) {
+    document.getElementById('loadingArea').style.display = 'none';
+    document.getElementById('resultArea').style.display = 'block';
+    document.getElementById('resultImg').src = state.resultImage;
+    document.getElementById('resultLine').textContent = '"' + (state.emotionSummary || '') + '"';
+    document.getElementById('resultMix').textContent =
+      ARTIST_NAMES[state.artistKey] + ' 화풍 · ' + TECHNIQUE_NAMES[state.techniqueKey] + '으로 담았어요';
+
+    if (typeof remaining === 'number') {
+      document.getElementById('remainingHint').textContent =
+        '오늘 ' + remaining + '번 더 만들 수 있어요';
+    }
+  }
+
+  // ── 저장 / 공유 ──
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = state.resultImage;
+    a.download = 'somex-card.png';
+    a.click();
+  });
+
+  document.getElementById('shareBtn').addEventListener('click', async () => {
+    if (navigator.share) {
+      try {
+        const blob = await (await fetch(state.resultImage)).blob();
+        const file = new File([blob], 'somex-card.png', { type: 'image/png' });
+        await navigator.share({ files: [file], title: 'Some X 카드' });
+      } catch (e) {
+        // 공유 취소 등은 무시
+      }
+    } else {
+      alert('이 브라우저에서는 공유 기능을 지원하지 않아요. 저장 후 직접 보내주세요.');
+    }
+  });
+
+  // ── 설문 ──
+  document.querySelectorAll('.survey-choices').forEach((group) => {
+    const q = group.dataset.q;
+    group.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        group.querySelectorAll('button').forEach((b) => b.classList.remove('picked'));
+        btn.classList.add('picked');
+        state.surveyAnswers[q] = btn.dataset.v;
+        // 추후 분석용 로그 전송 지점 (지금은 console로만 기록)
+        console.log('survey', q, btn.dataset.v);
+      });
+    });
+  });
+
+  // ── 새 카드 만들기 ──
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    state.imageBase64 = null;
+    state.emotionText = '';
+    state.emotionSummary = null;
+    state.artistKey = null;
+    state.techniqueKey = null;
+    state.resultImage = null;
+
+    uploadZone.style.display = 'block';
+    previewArea.style.display = 'none';
+    toStep1.disabled = true;
+    fileInput.value = '';
+
+    emotionText.value = '';
+    interpretBox.classList.remove('show');
+    analyzeBtn.style.display = 'block';
+    toStep2.style.display = 'none';
+
+    artistCards.forEach((c) => c.classList.remove('selected'));
+    toStep3.disabled = true;
+
+    techniqueCards.forEach((c) => c.classList.remove('selected'));
+    toGenerate.disabled = true;
+
+    goToStep(0);
+  });
+})();
+</script>
+</body>
+</html>
